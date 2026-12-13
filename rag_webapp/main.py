@@ -66,6 +66,7 @@ llm = OpenAICompatLLM(
     base_url=settings.llm_base_url,
     api_key=settings.llm_api_key,
     model=settings.llm_model,
+    timeout_s=settings.llm_timeout_s,
 )
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "web" / "templates"))
@@ -200,7 +201,13 @@ async def api_index_stats() -> IndexStatsResponse:
 
 @app.post("/api/index/clear", response_model=IndexClearResponse)
 async def api_index_clear() -> IndexClearResponse:
-    store.clear()
+    # A running ingestion would re-save the index right after we delete it.
+    if not _ingest_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="An ingestion is running; try again when it finishes.")
+    try:
+        store.clear()
+    finally:
+        _ingest_lock.release()
     return IndexClearResponse(ok=True)
 
 
@@ -228,14 +235,24 @@ async def api_chat(req: ChatRequest) -> ChatResponse:
                 LLMMessage(role="user", content=user_prompt),
             ],
             model=_active_model(),
+            max_tokens=settings.llm_max_tokens,
         )
     except Exception as e:  # noqa: BLE001
+        logger.exception("LLM request failed")
         raise HTTPException(
             status_code=503,
             detail=(
                 "The AI model is temporarily unavailable. Please try again later."
             ),
         ) from e
+
+    if not answer:
+        # Reasoning models spend max_tokens on hidden thinking first; when the
+        # budget runs out the visible answer is empty. Don't show a blank reply.
+        raise HTTPException(
+            status_code=502,
+            detail="The AI model returned an empty answer. It may have run out of output tokens (LLM_MAX_TOKENS).",
+        )
 
     citations = [
         Citation(source=Path(h.meta.source_path).name, page=h.meta.page, score=h.score)

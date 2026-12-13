@@ -54,6 +54,8 @@ Set environment variables (or create a local `.env` using `config.example.env` a
   - `LLM_MODEL`: active model name
   - `VLLM_PORT`: if using the provided vLLM script (defaults to `8001`)
   - `LLM_BASE_URL`: only needed if you are not using the default `http://127.0.0.1:${VLLM_PORT}/v1`
+  - `LLM_MAX_TOKENS` / `LLM_TIMEOUT_S`: per-answer output budget and timeout (defaults `512` / `120`). Reasoning models spend the budget on thinking first; raise both (e.g. `2048` / `300`) if answers come back empty.
+- **Using an existing server (LM Studio, Ollama, ...)**: set `LLM_BASE_URL` (e.g. `http://127.0.0.1:1234/v1`) and `LLM_MODEL` to a model it serves, and leave `MODEL_CATALOG` unset. No Docker or vLLM is needed; this is the simplest setup on Windows.
 - **Hugging Face auth (optional)**:
   - `HF_TOKEN`: required for gated/private Hugging Face models (do not commit the real token)
  - **Model switching (GPU memory cleanup)**:
@@ -135,4 +137,5 @@ python -m pytest -q tests   # offline; sentence-transformers is stubbed
 
 - Index data is stored under `./data/` by default (configurable via `DATA_DIR`).
 - Supported files: `.txt`, `.md`, `.pdf`, `.docx`.
+- Files that cannot be read, and PDF pages with no usable text layer (scans, fonts without a Unicode mapping), are skipped with a warning in the server log. Those need OCR before they can be searched.
 

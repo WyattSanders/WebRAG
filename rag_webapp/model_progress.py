@@ -11,8 +11,8 @@ _TQDM_RE = re.compile(
     r"(?P<total_unit>[KMG]?)B?\s*\[[^\]<]*<(?P<eta>[^\]]+)\]"
 )
 
-_VLLM_KV_OOM_RE = re.compile(r"(No available memory for the cache blocks|CUDA out of memory|torch\\.OutOfMemoryError)", re.IGNORECASE)
-_HF_401_RE = re.compile(r"(401|Unauthorized|Invalid token)", re.IGNORECASE)
+_VLLM_KV_OOM_RE = re.compile(r"(No available memory for the cache blocks|CUDA out of memory|torch\.OutOfMemoryError)", re.IGNORECASE)
+_HF_401_RE = re.compile(r"(401 Client Error|Unauthorized|Invalid token)", re.IGNORECASE)
 _HF_GATED_RE = re.compile(r"(gated repo|requires authentication|You are trying to access a gated repo)", re.IGNORECASE)
 
 

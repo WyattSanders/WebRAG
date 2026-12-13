@@ -18,6 +18,8 @@ class Settings:
     llm_base_url: str
     llm_model: str
     llm_api_key: str
+    llm_max_tokens: int
+    llm_timeout_s: int
 
     embed_model: str
     data_dir: str
@@ -74,6 +76,8 @@ def get_settings() -> Settings:
         llm_base_url=(os.getenv("LLM_BASE_URL") or f"http://127.0.0.1:{vllm_port}/v1").rstrip("/"),
         llm_model=(os.getenv("LLM_MODEL") or "mistralai/Mistral-7B-Instruct-v0.3"),
         llm_api_key=(os.getenv("LLM_API_KEY") or "local"),
+        llm_max_tokens=_int("LLM_MAX_TOKENS", 512),
+        llm_timeout_s=_int("LLM_TIMEOUT_S", 120),
         embed_model=(os.getenv("EMBED_MODEL") or "sentence-transformers/all-MiniLM-L6-v2"),
         data_dir=data_dir,
         ingest_source_path=ingest_source_path,

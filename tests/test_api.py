@@ -65,3 +65,28 @@ def test_docker_args_keep_token_out_of_argv(monkeypatch, tmp_path):
     assert kw["env"]["HF_TOKEN"] == "hf_SECRET"
     assert "127.0.0.1:8001:8000" in args
     assert f"{tmp_path / 'hf'}:/root/.cache/huggingface" in args
+
+
+def test_chat_reports_empty_answer(monkeypatch, tmp_path):
+    c, main = _client(monkeypatch, tmp_path, LLM_MAX_TOKENS="64")
+    seen = {}
+
+    async def list_models():
+        return ["m"]
+
+    async def chat(messages, model=None, max_tokens=None, **kw):
+        seen["max_tokens"] = max_tokens
+        return ""
+
+    monkeypatch.setattr(main.llm, "list_models", list_models)
+    monkeypatch.setattr(main.llm, "chat", chat)
+    r = c.post("/api/chat", json={"question": "hi"})
+    assert r.status_code == 502 and "empty answer" in r.json()["detail"]
+    assert seen["max_tokens"] == 64
+
+
+def test_clear_refused_while_ingesting(monkeypatch, tmp_path):
+    c, main = _client(monkeypatch, tmp_path)
+    with main._ingest_lock:
+        assert c.post("/api/index/clear").status_code == 409
+    assert c.post("/api/index/clear").status_code == 200
